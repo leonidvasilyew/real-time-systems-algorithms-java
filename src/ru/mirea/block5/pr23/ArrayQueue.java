@@ -1,18 +1,15 @@
 package ru.mirea.block5.pr23;
 
+import java.util.Arrays;
+
 public class ArrayQueue extends AbstractQueue {
     // 0 <= size <= a.length; 0 <= head < a.length
     // Элемент i хранится в a[(head + i) % a.length], свободные ячейки null
-    private Object[] a = new Object[4];
+    private final Object[] a = new Object[10];
     private int head;
 
     protected void enqueueImpl(Object x) {
-        if (size == a.length) {
-            Object[] b = new Object[a.length * 2];
-            for (int i = 0; i < size; i++) b[i] = a[(head + i) % a.length];
-            a = b;
-            head = 0;
-        }
+        if (size == a.length) throw new IllegalStateException("Переполнение очереди");
         a[(head + size) % a.length] = x;
     }
 
@@ -26,7 +23,7 @@ public class ArrayQueue extends AbstractQueue {
     }
 
     protected void clearImpl() {
-        a = new Object[4];
+        Arrays.fill(a, null);
         head = 0;
     }
 }

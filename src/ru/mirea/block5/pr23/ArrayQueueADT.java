@@ -1,24 +1,20 @@
 package ru.mirea.block5.pr23;
 
+import java.util.Arrays;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
 public class ArrayQueueADT {
 
     // 0 <= size <= a.length; элемент i: a[(head + i) % a.length]
-    private Object[] a = new Object[4];
+    private final Object[] a = new Object[10];
     private int head;
     private int size;
 
-    // Пред: x != null; пост: x в конце, size увеличен на 1
+    // Пред: x != null и q.size < q.a.length; пост: x в конце, размер увеличен на 1
     public static void enqueue(ArrayQueueADT q, Object x) {
         Objects.requireNonNull(x, "Элемент не должен быть null");
-        if (q.size == q.a.length) {
-            Object[] b = new Object[q.a.length * 2];
-            for (int i = 0; i < q.size; i++) b[i] = q.a[(q.head + i) % q.a.length];
-            q.a = b;
-            q.head = 0;
-        }
+        if (q.size == q.a.length) throw new IllegalStateException("Переполнение очереди");
         q.a[(q.head + q.size) % q.a.length] = x;
         q.size++;
     }
@@ -45,7 +41,7 @@ public class ArrayQueueADT {
 
     // Пост: size == 0, все элементы удалены
     public static void clear(ArrayQueueADT q) {
-        q.a = new Object[4];
+        Arrays.fill(q.a, null);
         q.head = 0;
         q.size = 0;
     }

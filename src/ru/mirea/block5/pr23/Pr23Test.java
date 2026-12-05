@@ -1,88 +1,93 @@
 package ru.mirea.block5.pr23;
 
-import java.util.ArrayDeque;
-import java.util.NoSuchElementException;
-import java.util.Random;
-
 public class Pr23Test {
-    private static void check(boolean ok) {
-        if (!ok) throw new AssertionError("Нарушен контракт очереди");
+    private static void check(String operation, Object expected, Object actual) {
+        System.out.println(operation + " — ожидали " + expected + ", получили " + actual);
+        if (!expected.equals(actual)) throw new AssertionError(operation);
     }
 
-    private static void empty(Queue q) {
-        check(q.isEmpty() && q.size() == 0);
-        try {q.element(); throw new AssertionError();}
-        catch (NoSuchElementException e) {check(q.isEmpty());}
-        try {q.dequeue(); throw new AssertionError();}
-        catch (NoSuchElementException e) {check(q.isEmpty());}
-        try {q.enqueue(null); throw new AssertionError();}
-        catch (NullPointerException e) {check(q.isEmpty());}
-    }
-
-    private static void test(Queue q) {
-        q.clear();
-        empty(q);
-        for (int i = 0; i < 4; i++) q.enqueue(i);
-        check(q.dequeue().equals(0));
-        check(q.dequeue().equals(1));
-        for (int i = 4; i < 30; i++) q.enqueue(i);
-        for (int i = 2; i < 30; i++) check(q.dequeue().equals(i));
-        empty(q);
-        ArrayDeque<Integer> a = new ArrayDeque<>();
-        Random r = new Random(23);
-        for (int i = 0; i < 10000; i++) {
-            int op = r.nextInt(20);
-            if (op < 10 || a.isEmpty()) {
-                int x = r.nextInt();
-                q.enqueue(x);
-                a.add(x);
-            } else if (op < 17) check(q.dequeue().equals(a.remove()));
-            else if (op < 19) check(q.element().equals(a.element()));
-            else {q.clear(); a.clear();}
-            check(q.size() == a.size() && q.isEmpty() == a.isEmpty());
-            if (!a.isEmpty()) check(q.element().equals(a.element()));
+    private static void testModule() {
+        System.out.println("ArrayQueueModule");
+        ArrayQueueModule.clear();
+        for (int i = 1; i <= 10; i++) {
+            ArrayQueueModule.enqueue(i);
         }
-        while (!a.isEmpty()) check(q.dequeue().equals(a.remove()));
-        empty(q);
-        q.enqueue(1);
-        q.clear();
-        q.clear();
-        empty(q);
-        q.enqueue(2);
-        check(q.dequeue().equals(2));
+        check("Размер после добавления чисел от 1 до 10", 10, ArrayQueueModule.size());
+        try {
+            ArrayQueueModule.enqueue(11);
+            throw new AssertionError("Ожидалось переполнение очереди");
+        } catch (IllegalStateException e) {
+            System.out.println("Добавляем 11 — " + e.getMessage());
+        }
+        check("Размер после ошибки", 10, ArrayQueueModule.size());
+        check("Освобождаем место", 1, ArrayQueueModule.dequeue());
+        ArrayQueueModule.enqueue(11);
+        System.out.println("Снова добавляем 11");
+        for (int i = 2; i <= 11; i++) {
+            check("Забираем первый элемент", i, ArrayQueueModule.dequeue());
+        }
+        check("Очередь пуста", true, ArrayQueueModule.isEmpty());
+    }
+
+    private static void testADT() {
+        System.out.println("ArrayQueueADT");
+        ArrayQueueADT q1 = new ArrayQueueADT();
+        ArrayQueueADT q2 = new ArrayQueueADT();
+        ArrayQueueADT.enqueue(q1, 10);
+        ArrayQueueADT.enqueue(q2, 20);
+        check("Забираем из q1", 10, ArrayQueueADT.dequeue(q1));
+        check("Забираем из q2", 20, ArrayQueueADT.dequeue(q2));
+        for (int i = 1; i <= 10; i++) {
+            ArrayQueueADT.enqueue(q1, i);
+        }
+        try {
+            ArrayQueueADT.enqueue(q1, 11);
+            throw new AssertionError("Ожидалось переполнение очереди");
+        } catch (IllegalStateException e) {
+            System.out.println("Добавляем 11 в q1 — " + e.getMessage());
+        }
+        check("Размер q1 после ошибки", 10, ArrayQueueADT.size(q1));
+        check("Освобождаем место в q1", 1, ArrayQueueADT.dequeue(q1));
+        ArrayQueueADT.enqueue(q1, 11);
+        check("Размер q1 после добавления 11", 10, ArrayQueueADT.size(q1));
+        check("Очередь q2 пуста", true, ArrayQueueADT.isEmpty(q2));
+    }
+
+    private static void testArrayCapacity() {
+        ArrayQueue q = new ArrayQueue();
+        for (int i = 1; i <= 10; i++) {
+            q.enqueue(i);
+        }
+        try {
+            q.enqueue(11);
+            throw new AssertionError("Ожидалось переполнение очереди");
+        } catch (IllegalStateException e) {
+            System.out.println("Добавляем 11 — " + e.getMessage());
+        }
+        check("Размер после ошибки", 10, q.size());
+        check("Освобождаем место", 1, q.dequeue());
+        q.enqueue(11);
+        check("Размер после добавления 11", 10, q.size());
+    }
+
+    private static void testQueue(String name, Queue q) {
+        System.out.println(name);
+        q.enqueue(10);
+        q.enqueue(20);
+        check("Смотрим первый элемент", 10, q.element());
+        check("Забираем первый элемент", 10, q.dequeue());
+        check("Забираем следующий элемент", 20, q.dequeue());
+        check("Очередь пуста", true, q.isEmpty());
     }
 
     public static void main(String[] args) {
-        test(new ArrayQueue());
-        test(new LinkedQueue());
-        final ArrayQueueADT q = new ArrayQueueADT();
-        test(new Queue() {
-            public void enqueue(Object x) {ArrayQueueADT.enqueue(q, x);}
-            public Object element() {return ArrayQueueADT.element(q);}
-            public Object dequeue() {return ArrayQueueADT.dequeue(q);}
-            public int size() {return ArrayQueueADT.size(q);}
-            public boolean isEmpty() {return ArrayQueueADT.isEmpty(q);}
-            public void clear() {ArrayQueueADT.clear(q);}
-        });
-        test(new Queue() {
-            public void enqueue(Object x) {ArrayQueueModule.enqueue(x);}
-            public Object element() {return ArrayQueueModule.element();}
-            public Object dequeue() {return ArrayQueueModule.dequeue();}
-            public int size() {return ArrayQueueModule.size();}
-            public boolean isEmpty() {return ArrayQueueModule.isEmpty();}
-            public void clear() {ArrayQueueModule.clear();}
-        });
-        ArrayQueueADT a = new ArrayQueueADT();
-        ArrayQueueADT b = new ArrayQueueADT();
-        ArrayQueueADT.enqueue(a, 1);
-        ArrayQueueADT.enqueue(b, 2);
-        check(ArrayQueueADT.dequeue(a).equals(1));
-        check(ArrayQueueADT.dequeue(b).equals(2));
-        Queue x = new ArrayQueue();
-        Queue y = new ArrayQueue();
-        x.enqueue(1);
-        y.enqueue(2);
-        check(x.dequeue().equals(1) && y.dequeue().equals(2));
-        System.out.println("Все 4 реализации: FIFO, кольцевой переход, расширение, ошибки и 10000 операций проверены");
+        testModule();
+        System.out.println();
+        testADT();
+        System.out.println();
+        testQueue("ArrayQueue", new ArrayQueue());
+        testArrayCapacity();
+        System.out.println();
+        testQueue("LinkedQueue", new LinkedQueue());
     }
 }

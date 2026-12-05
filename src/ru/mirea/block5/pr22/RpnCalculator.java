@@ -20,7 +20,7 @@ public class RpnCalculator {
                     case "+": c = a + b; break;
                     case "-": c = a - b; break;
                     case "*": c = a * b; break;
-                    default:
+                    default: // деление
                         if (b == 0) throw new IllegalArgumentException("Деление на ноль");
                         c = a / b;
                 }
